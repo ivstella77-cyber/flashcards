@@ -40,11 +40,20 @@
       <p id="formMessage" class="form-message" role="alert" aria-live="polite"></p>
     </section>
 
-    <!-- F2·F3: 카드 목록 및 삭제 영역 -->
+    <!-- F2·F3·F9: 카드 목록, 검색 및 삭제 영역 -->
     <section class="panel" aria-labelledby="list-title">
       <div class="list-header">
         <h2 id="list-title" class="panel-title">카드 목록</h2>
         <span id="cardCount" class="count-badge">0장</span>
+      </div>
+      <div class="search-row">
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="영어 단어 또는 뜻으로 검색..."
+          autocomplete="off"
+          aria-label="카드 검색"
+        />
       </div>
       <ul id="cardList" class="card-list"></ul>
       <p id="emptyMessage" class="empty-message">등록된 카드가 없습니다. 위에서 새 카드를 추가해 보세요.</p>

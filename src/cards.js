@@ -87,3 +87,15 @@ export function addCard(cards, rawFront, rawBack, today = formatLocalDate(), id 
 export function deleteCard(cards, id) {
   return cards.filter((card) => card.id !== id);
 }
+
+// 앞면 또는 뒷면에 검색어가 포함된 카드만 필터링 — SPEC F9, 4.3 (AC-11)
+export function filterCards(cards, rawQuery = '') {
+  const query = String(rawQuery ?? '').trim().toLowerCase();
+  if (!query) return cards;
+
+  return cards.filter(
+    (card) =>
+      card.front.toLowerCase().includes(query) ||
+      card.back.toLowerCase().includes(query)
+  );
+}
