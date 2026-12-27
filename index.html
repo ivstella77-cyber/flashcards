@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>플래시카드 단어장</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>🗂️ 플래시카드</h1>
+      <p class="subtitle">영어 단어와 뜻을 등록하고 관리하세요. (라이트너 상자 1~5)</p>
+    </header>
+
+    <!-- F1: 카드 추가 영역 -->
+    <section class="panel" aria-labelledby="add-title">
+      <h2 id="add-title" class="panel-title">카드 추가</h2>
+      <form id="cardForm" class="card-form">
+        <div class="input-group">
+          <label for="frontInput">앞면 (영어 단어)</label>
+          <input
+            id="frontInput"
+            type="text"
+            placeholder="예: apple"
+            autocomplete="off"
+          />
+        </div>
+        <div class="input-group">
+          <label for="backInput">뒷면 (뜻)</label>
+          <input
+            id="backInput"
+            type="text"
+            placeholder="예: 사과"
+            autocomplete="off"
+          />
+        </div>
+        <button id="addBtn" type="submit" class="primary-btn">추가</button>
+      </form>
+      <p id="formMessage" class="form-message" role="alert" aria-live="polite"></p>
+    </section>
+
+    <!-- F2·F3: 카드 목록 및 삭제 영역 -->
+    <section class="panel" aria-labelledby="list-title">
+      <div class="list-header">
+        <h2 id="list-title" class="panel-title">카드 목록</h2>
+        <span id="cardCount" class="count-badge">0장</span>
+      </div>
+      <ul id="cardList" class="card-list"></ul>
+      <p id="emptyMessage" class="empty-message">등록된 카드가 없습니다. 위에서 새 카드를 추가해 보세요.</p>
+    </section>
+  </main>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
