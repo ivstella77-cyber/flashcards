@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addCard, deleteCard, createSampleCards, formatLocalDate } from '../src/cards.js';
+import { addCard, deleteCard, filterCards, createSampleCards, formatLocalDate } from '../src/cards.js';
 
 const TODAY = '2026-12-27';
 
@@ -67,4 +67,21 @@ test('Q7=B: createSampleCards는 오늘 날짜, box 1인 샘플 카드 5장을 �
 test('formatLocalDate는 YYYY-MM-DD 형식으로 반환한다', () => {
   const d = new Date(2026, 11, 27); // 2026-12-27
   assert.equal(formatLocalDate(d), '2026-12-27');
+});
+
+test('AC-11 (F9): 앞면·뒷면 대소문자·공백 무시 검색 및 빈 검색어 처리', () => {
+  const samples = createSampleCards(TODAY);
+
+  assert.equal(filterCards(samples, '').length, 5);
+  assert.equal(filterCards(samples, '   ').length, 5);
+
+  const byFront = filterCards(samples, '  APP ');
+  assert.equal(byFront.length, 1);
+  assert.equal(byFront[0].front, 'apple');
+
+  const byBack = filterCards(samples, '사과');
+  assert.equal(byBack.length, 1);
+  assert.equal(byBack[0].front, 'apple');
+
+  assert.equal(filterCards(samples, '없는단어').length, 0);
 });

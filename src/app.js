@@ -1,6 +1,7 @@
 import {
   addCard,
   deleteCard,
+  filterCards,
   createSampleCards,
   formatLocalDate,
 } from './cards.js';
@@ -13,6 +14,7 @@ const frontInput = document.getElementById('frontInput');
 const backInput = document.getElementById('backInput');
 const formMessage = document.getElementById('formMessage');
 const cardCount = document.getElementById('cardCount');
+const searchInput = document.getElementById('searchInput');
 const cardList = document.getElementById('cardList');
 const emptyMessage = document.getElementById('emptyMessage');
 
@@ -47,12 +49,15 @@ function showMessage(text) {
 }
 
 let cards = loadCards();
+let searchQuery = '';
 
-// F2·F3: 카드 목록을 화면에 그리기
+// F2·F3·F9: 카드 목록을 화면에 그리기
 function render() {
+  const visibleCards = filterCards(cards, searchQuery);
+  const hasQuery = searchQuery.trim().length > 0;
   cardList.innerHTML = '';
 
-  cards.forEach((card) => {
+  visibleCards.forEach((card) => {
     const li = document.createElement('li');
     li.className = 'card-item';
 
@@ -101,9 +106,25 @@ function render() {
     cardList.appendChild(li);
   });
 
-  cardCount.textContent = `${cards.length}장`;
-  emptyMessage.style.display = cards.length === 0 ? 'block' : 'none';
+  cardCount.textContent = hasQuery
+    ? `${visibleCards.length} / ${cards.length}장`
+    : `${cards.length}장`;
+
+  if (visibleCards.length === 0) {
+    emptyMessage.style.display = 'block';
+    emptyMessage.textContent = hasQuery
+      ? '검색 결과가 없습니다.'
+      : '등록된 카드가 없습니다. 위에서 새 카드를 추가해 보세요.';
+  } else {
+    emptyMessage.style.display = 'none';
+  }
 }
+
+// F9: 검색창 실시간 입력 처리
+searchInput.addEventListener('input', () => {
+  searchQuery = searchInput.value;
+  render();
+});
 
 // F1: 카드 추가 처리
 cardForm.addEventListener('submit', (event) => {
