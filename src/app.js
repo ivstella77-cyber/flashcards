@@ -4,10 +4,23 @@ import {
   filterCards,
   createSampleCards,
   formatLocalDate,
+  getDueCards,
+  gradeCard,
 } from './cards.js';
 
 // SPEC 3.3: localStorage 저장 키
 const STORAGE_KEY = 'flashcards_v1';
+
+// 학습 모드 요소 (F4·F5·F6·F7)
+const dueCountEl = document.getElementById('dueCount');
+const studyBoxBadge = document.getElementById('studyBoxBadge');
+const studyActive = document.getElementById('studyActive');
+const studyEmpty = document.getElementById('studyEmpty');
+const flashcardBtn = document.getElementById('flashcard');
+const flashcardSide = document.getElementById('flashcardSide');
+const flashcardText = document.getElementById('flashcardText');
+const wrongBtn = document.getElementById('wrongBtn');
+const correctBtn = document.getElementById('correctBtn');
 
 const cardForm = document.getElementById('cardForm');
 const frontInput = document.getElementById('frontInput');
@@ -50,9 +63,51 @@ function showMessage(text) {
 
 let cards = loadCards();
 let searchQuery = '';
+let isFlipped = false;
+// 현재 세션의 복습 대기열 (Q1=B: "몰라요" 시 맨 뒤로 재출제)
+let sessionQueue = getDueCards(cards, formatLocalDate()).map((card) => card.id);
+
+// F4·F5·F6·F7: 라이트너 상태 및 학습 모드 렌더링 (src/cards.js의 getDueCards 재사용)
+function renderStudyMode() {
+  const today = formatLocalDate();
+  const dueCards = getDueCards(cards, today);
+  const dueIds = new Set(dueCards.map((card) => card.id));
+
+  // 큐에서 삭제됐거나 완료된 카드를 빼고, 새로 생긴 복습 카드는 뒤에 추가
+  sessionQueue = sessionQueue.filter((id) => dueIds.has(id));
+  dueCards.forEach((card) => {
+    if (!sessionQueue.includes(card.id)) {
+      sessionQueue.push(card.id);
+    }
+  });
+
+  dueCountEl.textContent = `${sessionQueue.length}장`;
+
+  // 상자 1~5별 카드 개수 집계 (F7)
+  for (let box = 1; box <= 5; box += 1) {
+    const count = cards.filter((card) => card.box === box).length;
+    document.getElementById(`boxCount${box}`).textContent = String(count);
+  }
+
+  if (sessionQueue.length === 0) {
+    studyActive.hidden = true;
+    studyEmpty.hidden = false;
+    studyBoxBadge.textContent = '';
+    return;
+  }
+
+  const currentCard = dueCards.find((card) => card.id === sessionQueue[0]);
+  studyActive.hidden = false;
+  studyEmpty.hidden = true;
+  studyBoxBadge.textContent = `상자 ${currentCard.box}`;
+
+  flashcardBtn.classList.toggle('flipped', isFlipped);
+  flashcardSide.textContent = isFlipped ? '뒷면 (뜻)' : '앞면 (영어)';
+  flashcardText.textContent = isFlipped ? currentCard.back : currentCard.front;
+}
 
 // F2·F3·F9: 카드 목록을 화면에 그리기
-function render() {
+function renderCardList() {
   const visibleCards = filterCards(cards, searchQuery);
   const hasQuery = searchQuery.trim().length > 0;
   cardList.innerHTML = '';
@@ -120,10 +175,47 @@ function render() {
   }
 }
 
+function render() {
+  renderStudyMode();
+  renderCardList();
+}
+
+// F5: 카드 클릭 시 앞면 ↔ 뒷면 뒤집기
+flashcardBtn.addEventListener('click', () => {
+  isFlipped = !isFlipped;
+  renderStudyMode();
+});
+
+// F6: 알아요/몰라요 평가 (반드시 src/cards.js의 gradeCard, getDueCards 재사용)
+function handleGrade(isCorrect) {
+  const today = formatLocalDate();
+  const dueCards = getDueCards(cards, today);
+  if (dueCards.length === 0 || sessionQueue.length === 0) return;
+
+  const currentId = sessionQueue[0];
+  const currentCard = dueCards.find((card) => card.id === currentId);
+  if (!currentCard) return;
+
+  const updatedCard = gradeCard(currentCard, isCorrect, today);
+  cards = cards.map((card) => (card.id === currentId ? updatedCard : card));
+
+  // Q1=B: 맞히면 오늘 세션에서 제거, 틀리면 맨 뒤로 다시 배치
+  sessionQueue = isCorrect
+    ? sessionQueue.slice(1)
+    : [...sessionQueue.slice(1), currentId];
+
+  isFlipped = false;
+  saveCards(cards);
+  render();
+}
+
+correctBtn.addEventListener('click', () => handleGrade(true));
+wrongBtn.addEventListener('click', () => handleGrade(false));
+
 // F9: 검색창 실시간 입력 처리
 searchInput.addEventListener('input', () => {
   searchQuery = searchInput.value;
-  render();
+  renderCardList();
 });
 
 // F1: 카드 추가 처리
@@ -160,6 +252,7 @@ function handleDelete(card) {
   if (!confirmed) return;
 
   cards = deleteCard(cards, card.id);
+  isFlipped = false;
   saveCards(cards);
   render();
 }

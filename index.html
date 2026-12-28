@@ -13,6 +13,52 @@
       <p class="subtitle">영어 단어와 뜻을 등록하고 관리하세요. (라이트너 상자 1~5)</p>
     </header>
 
+    <!-- F7: 라이트너 상자별 상태 표시 -->
+    <section class="panel status-panel" aria-label="라이트너 상자 상태">
+      <div class="status-top">
+        <span class="status-label">오늘 복습할 카드</span>
+        <span id="dueCount" class="count-badge">0장</span>
+      </div>
+      <div class="box-stats">
+        <span class="box-stat">상자 1: <strong id="boxCount1">0</strong></span>
+        <span class="box-stat">상자 2: <strong id="boxCount2">0</strong></span>
+        <span class="box-stat">상자 3: <strong id="boxCount3">0</strong></span>
+        <span class="box-stat">상자 4: <strong id="boxCount4">0</strong></span>
+        <span class="box-stat">상자 5: <strong id="boxCount5">0</strong></span>
+      </div>
+    </section>
+
+    <!-- F4·F5·F6: 학습 모드 영역 -->
+    <section class="panel study-panel" aria-labelledby="study-title">
+      <div class="list-header">
+        <h2 id="study-title" class="panel-title">학습 모드</h2>
+        <span id="studyBoxBadge" class="box-badge"></span>
+      </div>
+
+      <div id="studyActive">
+        <button
+          id="flashcard"
+          type="button"
+          class="flashcard"
+          aria-live="polite"
+          aria-label="카드를 클릭하면 앞면과 뒷면이 뒤집힙니다"
+        >
+          <span id="flashcardSide" class="flashcard-side">앞면 (영어)</span>
+          <span id="flashcardText" class="flashcard-text"></span>
+          <span class="flashcard-hint">클릭해서 뒤집기</span>
+        </button>
+
+        <div class="study-actions">
+          <button id="wrongBtn" type="button" class="action-btn wrong-btn">몰라요</button>
+          <button id="correctBtn" type="button" class="action-btn correct-btn">알아요</button>
+        </div>
+      </div>
+
+      <p id="studyEmpty" class="empty-message study-empty" hidden>
+        오늘 복습할 카드가 없습니다. 🎉
+      </p>
+    </section>
+
     <!-- F1: 카드 추가 영역 -->
     <section class="panel" aria-labelledby="add-title">
       <h2 id="add-title" class="panel-title">카드 추가</h2>
