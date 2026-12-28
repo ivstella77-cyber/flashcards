@@ -15,6 +15,14 @@ export function formatLocalDate(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
+// 'YYYY-MM-DD' 문자열에 일수를 더한 로컬 날짜 반환 (월/연도 넘김 안전, UTC 밀림 방지)
+export function addDays(dateStr, days) {
+  const [year, month, day] = String(dateStr).split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  date.setDate(date.getDate() + days);
+  return formatLocalDate(date);
+}
+
 // 고유 카드 ID 생성 (배열 인덱스 미사용) — SPEC 3.2
 let idCounter = 0;
 export function generateCardId() {
@@ -86,6 +94,36 @@ export function addCard(cards, rawFront, rawBack, today = formatLocalDate(), id 
 // 특정 ID의 카드 삭제 (원본 배열을 직접 수정하지 않음) — SPEC F3 (AC-3)
 export function deleteCard(cards, id) {
   return cards.filter((card) => card.id !== id);
+}
+
+// 라이트너 규칙에 따라 카드 평가 (원본 객체 불변) — SPEC F6, 4.1 (Q1=B: 틀리면 오늘 유지)
+export function gradeCard(card, isCorrect, today = formatLocalDate()) {
+  if (isCorrect) {
+    const nextBox = Math.min(card.box + 1, 5);
+    const interval = BOX_INTERVALS[nextBox];
+    return {
+      ...card,
+      box: nextBox,
+      nextReview: addDays(today, interval),
+    };
+  }
+
+  // Q1=B: 틀리면 상자 1로 돌아가고 nextReview는 오늘로 유지 (세션 맨 뒤 재출제)
+  return {
+    ...card,
+    box: 1,
+    nextReview: today,
+  };
+}
+
+// 오늘이거나 기한이 지난 복습 대상 카드만 상자 낮은 순(1→5)으로 선별 — SPEC F4, 4.2 (Q4=A)
+export function getDueCards(cards, today = formatLocalDate()) {
+  return cards
+    .filter((card) => card.nextReview <= today)
+    .sort((a, b) => {
+      if (a.box !== b.box) return a.box - b.box;
+      return a.nextReview.localeCompare(b.nextReview);
+    });
 }
 
 // 앞면 또는 뒷면에 검색어가 포함된 카드만 필터링 — SPEC F9, 4.3 (AC-11)
