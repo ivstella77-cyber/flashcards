@@ -50,45 +50,26 @@ export function createSampleCards(today = formatLocalDate()) {
   }));
 }
 
+// 앞뒤 공백·대소문자를 무시하고 앞면 중복 여부를 확인 — SPEC 4.3 (Q2=A)
+function hasDuplicateFront(cards, front) {
+  const target = front.toLowerCase();
+  return cards.some((card) => card.front.trim().toLowerCase() === target);
+}
+
 // 카드 추가 (공백 제거, 빈 문자열 및 중복 차단) — SPEC F1, 4.1, 4.3 (AC-1, AC-2)
 export function addCard(cards, rawFront, rawBack, today = formatLocalDate(), id = generateCardId()) {
   const front = String(rawFront ?? '').trim();
   const back = String(rawBack ?? '').trim();
 
   if (!front || !back) {
-    return {
-      ok: false,
-      cards,
-      error: '앞면(영어 단어)과 뒷면(뜻)을 모두 입력해 주세요.',
-    };
+    return { ok: false, cards, error: '앞면(영어 단어)과 뒷면(뜻)을 모두 입력해 주세요.' };
+  }
+  if (hasDuplicateFront(cards, front)) {
+    return { ok: false, cards, error: '이미 등록된 단어입니다.' };
   }
 
-  // 앞뒤 공백·대소문자를 무시하고 앞면 중복 검사 — SPEC 4.3 (Q2=A)
-  const isDuplicate = cards.some(
-    (card) => card.front.trim().toLowerCase() === front.toLowerCase()
-  );
-  if (isDuplicate) {
-    return {
-      ok: false,
-      cards,
-      error: '이미 등록된 단어입니다.',
-    };
-  }
-
-  const newCard = {
-    id,
-    front,
-    back,
-    box: 1,
-    nextReview: today,
-    createdAt: today,
-  };
-
-  return {
-    ok: true,
-    card: newCard,
-    cards: [...cards, newCard],
-  };
+  const newCard = { id, front, back, box: 1, nextReview: today, createdAt: today };
+  return { ok: true, card: newCard, cards: [...cards, newCard] };
 }
 
 // 특정 ID의 카드 삭제 (원본 배열을 직접 수정하지 않음) — SPEC F3 (AC-3)

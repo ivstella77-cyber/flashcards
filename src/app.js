@@ -109,6 +109,14 @@ function renderStudyMode() {
   flashcardText.textContent = isFlipped ? currentCard.back : currentCard.front;
 }
 
+// 텍스트 DOM 요소 생성 도우미 (XSS 방지: textContent만 사용)
+function createTextEl(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  el.textContent = text;
+  return el;
+}
+
 // 카드 한 장의 DOM 요소 생성 (XSS 방지: createElement·textContent 사용)
 function createCardElement(card) {
   const li = document.createElement('li');
@@ -119,32 +127,21 @@ function createCardElement(card) {
 
   const words = document.createElement('div');
   words.className = 'card-words';
-
-  const frontEl = document.createElement('span');
-  frontEl.className = 'card-front';
-  frontEl.textContent = card.front;
-
-  const backEl = document.createElement('span');
-  backEl.className = 'card-back';
-  backEl.textContent = card.back;
-  words.append(frontEl, backEl);
+  words.append(
+    createTextEl('span', 'card-front', card.front),
+    createTextEl('span', 'card-back', card.back)
+  );
 
   const meta = document.createElement('div');
   meta.className = 'card-meta';
-
-  const boxBadge = document.createElement('span');
-  boxBadge.className = 'box-badge';
-  boxBadge.textContent = `상자 ${card.box}`;
-
-  const reviewDate = document.createElement('span');
-  reviewDate.textContent = `다음 복습: ${card.nextReview}`;
-  meta.append(boxBadge, reviewDate);
+  meta.append(
+    createTextEl('span', 'box-badge', `상자 ${card.box}`),
+    createTextEl('span', '', `다음 복습: ${card.nextReview}`)
+  );
   content.append(words, meta);
 
-  const deleteBtn = document.createElement('button');
+  const deleteBtn = createTextEl('button', 'delete-btn', '삭제');
   deleteBtn.type = 'button';
-  deleteBtn.className = 'delete-btn';
-  deleteBtn.textContent = '삭제';
   deleteBtn.addEventListener('click', () => handleDelete(card));
 
   li.append(content, deleteBtn);
