@@ -67,27 +67,31 @@ let isFlipped = false;
 // 현재 세션의 복습 대기열 (Q1=B: "몰라요" 시 맨 뒤로 재출제)
 let sessionQueue = getDueCards(cards, formatLocalDate()).map((card) => card.id);
 
-// F4·F5·F6·F7: 라이트너 상태 및 학습 모드 렌더링 (src/cards.js의 getDueCards 재사용)
-function renderStudyMode() {
-  const today = formatLocalDate();
-  const dueCards = getDueCards(cards, today);
+// 세션 복습 대기열을 오늘 복습 대상과 동기화 (Q1=B)
+function syncSessionQueue(dueCards) {
   const dueIds = new Set(dueCards.map((card) => card.id));
-
-  // 큐에서 삭제됐거나 완료된 카드를 빼고, 새로 생긴 복습 카드는 뒤에 추가
   sessionQueue = sessionQueue.filter((id) => dueIds.has(id));
   dueCards.forEach((card) => {
     if (!sessionQueue.includes(card.id)) {
       sessionQueue.push(card.id);
     }
   });
+}
 
-  dueCountEl.textContent = `${sessionQueue.length}장`;
-
-  // 상자 1~5별 카드 개수 집계 (F7)
+// 상자 1~5별 카드 개수 표시 (F7)
+function renderBoxStats() {
   for (let box = 1; box <= 5; box += 1) {
     const count = cards.filter((card) => card.box === box).length;
     document.getElementById(`boxCount${box}`).textContent = String(count);
   }
+}
+
+// F4·F5·F6·F7: 라이트너 상태 및 학습 모드 렌더링 (src/cards.js의 getDueCards 재사용)
+function renderStudyMode() {
+  const dueCards = getDueCards(cards, formatLocalDate());
+  syncSessionQueue(dueCards);
+  dueCountEl.textContent = `${sessionQueue.length}장`;
+  renderBoxStats();
 
   if (sessionQueue.length === 0) {
     studyActive.hidden = true;
@@ -100,66 +104,58 @@ function renderStudyMode() {
   studyActive.hidden = false;
   studyEmpty.hidden = true;
   studyBoxBadge.textContent = `상자 ${currentCard.box}`;
-
   flashcardBtn.classList.toggle('flipped', isFlipped);
   flashcardSide.textContent = isFlipped ? '뒷면 (뜻)' : '앞면 (영어)';
   flashcardText.textContent = isFlipped ? currentCard.back : currentCard.front;
 }
 
-// F2·F3·F9: 카드 목록을 화면에 그리기
+// 카드 한 장의 DOM 요소 생성 (XSS 방지: createElement·textContent 사용)
+function createCardElement(card) {
+  const li = document.createElement('li');
+  li.className = 'card-item';
+
+  const content = document.createElement('div');
+  content.className = 'card-content';
+
+  const words = document.createElement('div');
+  words.className = 'card-words';
+
+  const frontEl = document.createElement('span');
+  frontEl.className = 'card-front';
+  frontEl.textContent = card.front;
+
+  const backEl = document.createElement('span');
+  backEl.className = 'card-back';
+  backEl.textContent = card.back;
+  words.append(frontEl, backEl);
+
+  const meta = document.createElement('div');
+  meta.className = 'card-meta';
+
+  const boxBadge = document.createElement('span');
+  boxBadge.className = 'box-badge';
+  boxBadge.textContent = `상자 ${card.box}`;
+
+  const reviewDate = document.createElement('span');
+  reviewDate.textContent = `다음 복습: ${card.nextReview}`;
+  meta.append(boxBadge, reviewDate);
+  content.append(words, meta);
+
+  const deleteBtn = document.createElement('button');
+  deleteBtn.type = 'button';
+  deleteBtn.className = 'delete-btn';
+  deleteBtn.textContent = '삭제';
+  deleteBtn.addEventListener('click', () => handleDelete(card));
+
+  li.append(content, deleteBtn);
+  return li;
+}
+
+// F2·F3·F9: 카드 목록을 화면에 그리기 (innerHTML 미사용)
 function renderCardList() {
   const visibleCards = filterCards(cards, searchQuery);
   const hasQuery = searchQuery.trim().length > 0;
-  cardList.innerHTML = '';
-
-  visibleCards.forEach((card) => {
-    const li = document.createElement('li');
-    li.className = 'card-item';
-
-    const content = document.createElement('div');
-    content.className = 'card-content';
-
-    const words = document.createElement('div');
-    words.className = 'card-words';
-
-    const frontEl = document.createElement('span');
-    frontEl.className = 'card-front';
-    frontEl.textContent = card.front;
-
-    const backEl = document.createElement('span');
-    backEl.className = 'card-back';
-    backEl.textContent = card.back;
-
-    words.appendChild(frontEl);
-    words.appendChild(backEl);
-
-    const meta = document.createElement('div');
-    meta.className = 'card-meta';
-
-    const boxBadge = document.createElement('span');
-    boxBadge.className = 'box-badge';
-    boxBadge.textContent = `상자 ${card.box}`;
-
-    const reviewDate = document.createElement('span');
-    reviewDate.textContent = `다음 복습: ${card.nextReview}`;
-
-    meta.appendChild(boxBadge);
-    meta.appendChild(reviewDate);
-
-    content.appendChild(words);
-    content.appendChild(meta);
-
-    // F3: 삭제 버튼 (confirm 확인창 표시 — Q3=A)
-    const deleteBtn = document.createElement('button');
-    deleteBtn.type = 'button';
-    deleteBtn.className = 'delete-btn';
-    deleteBtn.textContent = '삭제';
-    deleteBtn.addEventListener('click', () => handleDelete(card));
-
-    li.appendChild(content);
-    li.appendChild(deleteBtn);
-    cardList.appendChild(li);
-  });
+  cardList.replaceChildren(...visibleCards.map(createCardElement));
 
   cardCount.textContent = hasQuery
     ? `${visibleCards.length} / ${cards.length}장`
