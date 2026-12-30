@@ -2,6 +2,7 @@
 // js-style.md · security.md 규칙 중 "기계가 판정할 수 있는 것"을 옮겨 왔다.
 import js from '@eslint/js';
 import globals from 'globals';
+import noCurrentTime from './eslint-rules/no-current-time.js';
 
 export default [
   // 1) 검사하지 않을 폴더
@@ -43,7 +44,17 @@ export default [
   // app.js는 DOM 요소를 인자로 받아 내용을 바꾸는 게 정상이므로 제외한다.
   {
     files: ['src/cards.js'],
-    rules: { 'no-param-reassign': ['error', { props: true }] },
+    plugins: {
+      local: {
+        rules: {
+          'no-current-time': noCurrentTime,
+        },
+      },
+    },
+    rules: {
+      'no-param-reassign': ['error', { props: true }],
+      'local/no-current-time': 'error',
+    },
   },
 
   // 5) Node.js에서 돌아가는 코드 (테스트, 훅, 설정 파일)

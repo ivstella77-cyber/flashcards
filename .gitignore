@@ -1,2 +1,30 @@
+# 에이전트 Stop 훅 재시도 카운터
+.agents/hooks/.stop-retries
 
+# 패키지 설치 폴더 (package.json으로 언제든 다시 설치 가능)
 node_modules/
+
+# 비밀 값·환경 변수 파일 (절대 GitHub에 올리지 않기)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*
+
+# 테스트 커버리지 및 임시·빌드 결과물
+coverage/
+dist/
+tmp/
+*.log
+npm-debug.log*
+
+# 운영체제(OS) 자동 생성 파일
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# 에디터 개인 설정 파일
+.vscode/
+.idea/
+*.swp
