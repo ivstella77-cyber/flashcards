@@ -284,6 +284,18 @@ body {
   font-weight: 700;
 }
 
+/* F10: 카드 목록 상자별 통계 */
+.list-box-stats {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background-color: #f8fafc;
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
 /* F9: 카드 검색창 */
 .search-row {
   margin-bottom: 12px;

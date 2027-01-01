@@ -1,12 +1,19 @@
 import {
   addCard,
+  countByBox,
   deleteCard,
   filterCards,
   createSampleCards,
   formatLocalDate,
+  generateCardId,
   getDueCards,
   gradeCard,
 } from './cards.js';
+
+// 현재 로컬 날짜('YYYY-MM-DD')를 호출부에서만 생성해 cards.js에 전달
+function getToday() {
+  return formatLocalDate(new Date());
+}
 
 // SPEC 3.3: localStorage 저장 키
 const STORAGE_KEY = 'flashcards_v1';
@@ -27,6 +34,7 @@ const frontInput = document.getElementById('frontInput');
 const backInput = document.getElementById('backInput');
 const formMessage = document.getElementById('formMessage');
 const cardCount = document.getElementById('cardCount');
+const listBoxStats = document.getElementById('listBoxStats');
 const searchInput = document.getElementById('searchInput');
 const cardList = document.getElementById('cardList');
 const emptyMessage = document.getElementById('emptyMessage');
@@ -37,7 +45,7 @@ function loadCards() {
     const raw = localStorage.getItem(STORAGE_KEY);
     // 키가 전혀 없을 때(최초 방문)만 샘플 카드 5장 생성
     if (raw === null) {
-      const samples = createSampleCards(formatLocalDate());
+      const samples = createSampleCards(getToday());
       localStorage.setItem(STORAGE_KEY, JSON.stringify(samples));
       return samples;
     }
@@ -65,7 +73,7 @@ let cards = loadCards();
 let searchQuery = '';
 let isFlipped = false;
 // 현재 세션의 복습 대기열 (Q1=B: "몰라요" 시 맨 뒤로 재출제)
-let sessionQueue = getDueCards(cards, formatLocalDate()).map((card) => card.id);
+let sessionQueue = getDueCards(cards, getToday()).map((card) => card.id);
 
 // 세션 복습 대기열을 오늘 복습 대상과 동기화 (Q1=B)
 function syncSessionQueue(dueCards) {
@@ -78,17 +86,20 @@ function syncSessionQueue(dueCards) {
   });
 }
 
-// 상자 1~5별 카드 개수 표시 (F7)
+// 상자 1~5별 카드 개수 표시 (F7·F10 — src/cards.js의 countByBox 재사용)
 function renderBoxStats() {
+  const counts = countByBox(cards);
+  const summary = [];
   for (let box = 1; box <= 5; box += 1) {
-    const count = cards.filter((card) => card.box === box).length;
-    document.getElementById(`boxCount${box}`).textContent = String(count);
+    document.getElementById(`boxCount${box}`).textContent = String(counts[box]);
+    summary.push(`상자${box}: ${counts[box]}장`);
   }
+  listBoxStats.textContent = summary.join(', ');
 }
 
 // F4·F5·F6·F7: 라이트너 상태 및 학습 모드 렌더링 (src/cards.js의 getDueCards 재사용)
 function renderStudyMode() {
-  const dueCards = getDueCards(cards, formatLocalDate());
+  const dueCards = getDueCards(cards, getToday());
   syncSessionQueue(dueCards);
   dueCountEl.textContent = `${sessionQueue.length}장`;
   renderBoxStats();
@@ -181,7 +192,7 @@ flashcardBtn.addEventListener('click', () => {
 
 // F6: 알아요/몰라요 평가 (반드시 src/cards.js의 gradeCard, getDueCards 재사용)
 function handleGrade(isCorrect) {
-  const today = formatLocalDate();
+  const today = getToday();
   const dueCards = getDueCards(cards, today);
   if (dueCards.length === 0 || sessionQueue.length === 0) return;
 
@@ -214,7 +225,13 @@ searchInput.addEventListener('input', () => {
 // F1: 카드 추가 처리
 cardForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  const result = addCard(cards, frontInput.value, backInput.value, formatLocalDate());
+  const result = addCard(
+    cards,
+    frontInput.value,
+    backInput.value,
+    getToday(),
+    generateCardId(Date.now())
+  );
 
   if (!result.ok) {
     showMessage(result.error);
