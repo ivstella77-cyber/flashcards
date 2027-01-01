@@ -130,4 +130,3 @@ export function countByBox(cards) {
   return counts;
 }
 
-var DEBUG = true;
